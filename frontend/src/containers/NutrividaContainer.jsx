@@ -4,6 +4,7 @@ import { USUARIOS_INICIALES } from '../data/usuariosData'
 import { borrarDestinoTrasLogin, guardarDatos, leerLista, leerObjeto, leerSesion, persistirSesion } from '../utils/almacenamiento'
 import { rutaImagen } from '../utils/formato'
 import { useCarrito } from '../hooks/useCarrito'
+import { actualizarPlan, borrarPlan, crearPlan } from '../services/planesService'
 
 // CONTAINER raíz: estado y persistencia de Nutrivida.
 export function NutrividaContainer({ children, planesIniciales }) {
@@ -88,34 +89,25 @@ export function NutrividaContainer({ children, planesIniciales }) {
     vaciarCarrito()
     setPanelAbierto(false)
   }
-
-  // PLANES: IDs estables; editar conserva la imagen original.
-  function guardarPlan(datos, id) {
-    if (id && !planes.some((plan) => plan.id === id)) {
-      return false
-    }
-
+  
+  // PLANES: se guardan en la API y luego se actualiza la pantalla.
+  async function guardarPlan(datos, id) {
     if (id) {
+      const guardado = await actualizarPlan(id, datos)
       setPlanes((actuales) =>
-        actuales.map((plan) =>
-          plan.id === id ? { ...plan, ...datos } : plan,
-        ),
+        actuales.map((plan) => (plan.id === id ? guardado : plan)),
       )
     } else {
-      setPlanes((actuales) => [
-        ...actuales,
-        {
-          id: Math.max(0, ...actuales.map((plan) => plan.id)) + 1,
-          ...datos,
-          imagen: '/assets/img/plan-consulta.jpg',
-        },
-      ])
+      const creado = await crearPlan({
+        ...datos,
+        imagen: '/assets/img/plan-consulta.jpg',
+      })
+      setPlanes((actuales) => [...actuales, creado])
     }
-
-    return true
   }
 
-  function eliminarPlan(id) {
+  async function eliminarPlan(id) {
+    await borrarPlan(id)
     setPlanes((actuales) => actuales.filter((plan) => plan.id !== id))
     eliminarDelCarrito(id)
   }

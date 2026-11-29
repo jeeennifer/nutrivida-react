@@ -1,11 +1,34 @@
 const API = import.meta.env.VITE_PLANES_API_URL
 
-export async function listarPlanes() {
-  const respuesta = await fetch(`${API}/planes`)
+async function solicitar(ruta, { method = 'GET', datos } = {}) {
+  let respuesta
 
-  if (!respuesta.ok) {
-    throw new Error(`Error ${respuesta.status}`)
+  try {
+    respuesta = await fetch(`${API}${ruta}`, {
+      method,
+      headers: datos ? { 'Content-Type': 'application/json' } : undefined,
+      body: datos ? JSON.stringify(datos) : undefined,
+    })
+  } catch {
+    throw new Error('No se pudo conectar con el servidor.')
   }
 
-  return respuesta.json()
+  if (!respuesta.ok) {
+    const error = await respuesta.json().catch(() => ({}))
+    throw new Error(error.message || `Error ${respuesta.status}`)
+  }
+
+  // DELETE responde 204, sin contenido
+  return respuesta.status === 204 ? null : respuesta.json()
 }
+
+export const listarPlanes = () => solicitar('/planes')
+
+export const crearPlan = (datos) =>
+  solicitar('/planes', { method: 'POST', datos })
+
+export const actualizarPlan = (id, datos) =>
+  solicitar(`/planes/${id}`, { method: 'PUT', datos })
+
+export const borrarPlan = (id) =>
+  solicitar(`/planes/${id}`, { method: 'DELETE' })

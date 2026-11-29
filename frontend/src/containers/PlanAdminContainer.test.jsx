@@ -1,4 +1,3 @@
-import { describe, it, expect, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -6,6 +5,15 @@ import { NutrividaContainer } from './NutrividaContainer'
 import { PlanAdminContainer } from './PlanAdminContainer'
 import { PlanesAdminContainer } from './PlanesAdminContainer'
 import { PLANES_INICIALES } from '../data/planesData'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+
+vi.mock('../services/planesService', () => ({
+  actualizarPlan: vi.fn(async (id, datos) => ({
+    id,
+    ...datos,
+    imagen: '/assets/img/plan-consulta.jpg',
+  })),
+}))
 
 // Cada prueba parte con el almacenamiento vacío: así el plan 1 vuelve a $25.000
 beforeEach(() => {

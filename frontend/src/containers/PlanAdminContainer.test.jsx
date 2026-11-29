@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { NutrividaContainer } from './NutrividaContainer'
 import { PlanAdminContainer } from './PlanAdminContainer'
 import { PlanesAdminContainer } from './PlanesAdminContainer'
+import { PLANES_INICIALES } from '../data/planesData'
 
 // Cada prueba parte con el almacenamiento vacío: así el plan 1 vuelve a $25.000
 beforeEach(() => {
@@ -16,7 +17,7 @@ describe('PlanAdminContainer', () => {
     // 1. Preparar: abrir el editor del plan 1; el listado es la ruta de destino
     const usuario = userEvent.setup()
     render(
-      <NutrividaContainer>
+      <NutrividaContainer planesIniciales={PLANES_INICIALES}>
         <MemoryRouter initialEntries={['/admin/planes/1/editar']}>
           <Routes>
             <Route path="/admin/planes/:id/editar" element={<PlanAdminContainer />} />

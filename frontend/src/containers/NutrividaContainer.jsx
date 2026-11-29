@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ContextoNutrivida } from '../context/NutriContext'
-import { PLANES_INICIALES } from '../data/planesData'
 import { USUARIOS_INICIALES } from '../data/usuariosData'
 import { borrarDestinoTrasLogin, guardarDatos, leerLista, leerObjeto, leerSesion, persistirSesion } from '../utils/almacenamiento'
 import { rutaImagen } from '../utils/formato'
 import { useCarrito } from '../hooks/useCarrito'
 
 // CONTAINER raíz: estado y persistencia de Nutrivida.
-export function NutrividaContainer({ children }) {
-  const [planes, setPlanes] = useState(() =>
-    leerLista('planes', PLANES_INICIALES),
-  )
+export function NutrividaContainer({ children, planesIniciales }) {
+  const [planes, setPlanes] = useState(planesIniciales)
   const [usuarios, setUsuarios] = useState(() =>
     leerLista('usuarios', USUARIOS_INICIALES),
   )
@@ -48,7 +45,6 @@ export function NutrividaContainer({ children }) {
   } = useCarrito(catalogo)
 
   // PERSISTENCIA: conserva las mismas claves que utilizaba el sitio HTML.
-  useEffect(() => guardarDatos('planes', planes), [planes])
   useEffect(() => guardarDatos('usuarios', usuarios), [usuarios])
   useEffect(() => persistirSesion(sesion), [sesion])
 
@@ -57,10 +53,6 @@ export function NutrividaContainer({ children }) {
     function sincronizar(evento) {
       if (evento.storageArea !== localStorage) {
         return
-      }
-
-      if (!evento.key || evento.key === 'planes') {
-        setPlanes(leerLista('planes', PLANES_INICIALES))
       }
 
       if (!evento.key || evento.key === 'usuarios') {
@@ -182,7 +174,7 @@ export function NutrividaContainer({ children }) {
       return { error: 'Tu carrito está vacío.' }
     }
 
-    const actuales = leerLista('planes', planes)
+    const actuales = planes
 
     for (const item of carrito) {
       const plan = actuales.find((actual) => actual.id === item.id)
@@ -204,7 +196,6 @@ export function NutrividaContainer({ children }) {
 
     const cita = { planes: carrito, total, fecha, hora, correoPaciente: sesion.correo }
 
-    guardarDatos('planes', actualizados)
     guardarDatos('ultimaCita', cita)
     setPlanes(actualizados)
     setUltimaCita(cita)

@@ -37,6 +37,12 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "JSON inválido o con tipos incorrectos",
                 request.getRequestURI());
     }
+    
+    @ExceptionHandler(SinCuposException.class)
+    public ResponseEntity<ApiErrorResponse> handleSinCupos(SinCuposException ex,
+            HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI());
+    }
 
     private ResponseEntity<ApiErrorResponse> buildResponse(HttpStatus status, String message, String path) {
         ApiErrorResponse error = ApiErrorResponse.builder()

@@ -32,5 +32,19 @@ export function useFormulario(iniciales) {
     }
   }
   function error(texto) { setMensaje({ tipo: 'error', texto }) }
-  return { valores, setValores, errores, mensaje, enviando, onChange, comprobar, exito, error }
+
+  // Errores de la API: muestra el mensaje y, si vienen, el error de cada campo.
+  function errorServidor(fallo) {
+    const porCampo = {}
+
+    for (const [campo, texto] of Object.entries(fallo.campos ?? {})) {
+      // La API puede responder "incluye[0]": se muestra en el campo "incluye".
+      porCampo[campo.replace(/\[.*$/, '')] = texto
+    }
+
+    setErrores(porCampo)
+    error(fallo.message)
+  }
+
+  return { valores, setValores, errores, mensaje, enviando, onChange, comprobar, exito, error, errorServidor }
 }

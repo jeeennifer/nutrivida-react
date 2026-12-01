@@ -66,7 +66,7 @@ export function AgendarCitaContainer() {
 
     if (resultado.error) {
       setGuardando(false)
-      form.error(resultado.error)
+      form.errorServidor({ message: resultado.error, campos: resultado.campos })
       return
     }
 

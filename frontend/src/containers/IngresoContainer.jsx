@@ -46,7 +46,7 @@ export function IngresoContainer() {
 
       form.exito('¡Sesión iniciada correctamente!', destino, 600)
     } catch (error) {
-      form.error(error.message)
+      form.errorServidor(error)
     } finally {
       setConsultando(false)
     }

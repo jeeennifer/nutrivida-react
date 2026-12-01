@@ -15,7 +15,9 @@ async function solicitar(ruta, { method = 'GET', datos } = {}) {
 
   if (!respuesta.ok) {
     const error = await respuesta.json().catch(() => ({}))
-    throw new Error(error.message || `Error ${respuesta.status}`)
+    const fallo = new Error(error.message || `Error ${respuesta.status}`)
+    fallo.campos = error.campos
+    throw fallo
   }
 
   return respuesta.status === 204 ? null : respuesta.json()

@@ -69,7 +69,7 @@ export function EditorPlanContainer({ plan }) {
       )
       form.exito('Plan guardado correctamente.', '/admin/planes')
     } catch (error) {
-      form.error(error.message)
+      form.errorServidor(error)
     } finally {
       setGuardando(false)
     }

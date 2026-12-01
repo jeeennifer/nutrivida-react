@@ -63,7 +63,7 @@ export function RegistroContainer() {
         900,
       )
     } catch (error) {
-      form.error(error.message)
+      form.errorServidor(error)
     } finally {
       setGuardando(false)
     }

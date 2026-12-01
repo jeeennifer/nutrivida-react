@@ -198,7 +198,7 @@ export function NutrividaContainer({ children, planesIniciales }) {
       })
     } catch (error) {
       refrescarPlanes()
-      return { error: error.message }
+        return { error: error.message, campos: error.campos }
     }
 
     const cita = {

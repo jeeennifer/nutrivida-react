@@ -79,7 +79,7 @@ export function EditorUsuarioContainer({ usuario }) {
       await guardarUsuario(nuevos, usuario?.run)
       form.exito('Usuario guardado correctamente.', '/admin/usuarios')
     } catch (error) {
-      form.error(error.message)
+      form.errorServidor(error)
     } finally {
       setGuardando(false)
     }

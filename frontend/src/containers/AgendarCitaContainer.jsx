@@ -8,10 +8,11 @@ import { fechaLocalActual, formatearPrecio } from '../utils/formato'
 import { presentarReservas } from '../utils/presentacion'
 import { guardarDestinoTrasLogin } from '../utils/almacenamiento'
 
-// CONTAINER: fecha, horario, sesión y cupos se comprueban antes de confirmar.
+// CONTAINER: valida fecha y horario, y confirma la reserva mediante la API.
 export function AgendarCitaContainer() {
   const { carrito, total, confirmarCita } = useNutrivida()
   const form = useFormulario({ fecha: '', hora: '' })
+  const [guardando, setGuardando] = useState(false)
   const [confirmada, setConfirmada] = useState(false)
   const navigate = useNavigate()
   const hoy = fechaLocalActual()
@@ -23,8 +24,12 @@ export function AgendarCitaContainer() {
     ),
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
+
+    if (guardando) {
+      return
+    }
 
     const { fecha, hora } = form.valores
     const horarios = FORMULARIOS.cita.campos
@@ -49,7 +54,9 @@ export function AgendarCitaContainer() {
       return
     }
 
-    const resultado = confirmarCita(fecha, hora)
+    setGuardando(true)
+
+    const resultado = await confirmarCita(fecha, hora)
 
     if (resultado.sinSesion) {
       guardarDestinoTrasLogin('/agendar-cita')
@@ -58,12 +65,11 @@ export function AgendarCitaContainer() {
     }
 
     if (resultado.error) {
+      setGuardando(false)
       form.error(resultado.error)
       return
     }
 
-    // Confirmar vacía el carrito. Este estado permite mostrar primero
-    // la confirmación, antes de aplicar la guarda de carrito vacío.
     setConfirmada(true)
   }
 
@@ -71,7 +77,8 @@ export function AgendarCitaContainer() {
     return <Navigate to="/cita-confirmada" replace />
   }
 
-  if (carrito.length === 0) {
+  // Mientras se guarda no se redirige, porque al confirmar se vacía el carrito.
+  if (carrito.length === 0 && !guardando) {
     return <Navigate to="/planes" replace />
   }
 
@@ -79,6 +86,7 @@ export function AgendarCitaContainer() {
     <FormularioNutrivida
       configuracion={configuracion}
       {...form}
+      enviando={guardando}
       onSubmit={enviar}
       resumen={{
         items: presentarReservas(carrito),

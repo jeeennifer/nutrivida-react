@@ -3,7 +3,8 @@ import { ContextoNutrivida } from '../context/NutriContext'
 import { borrarDestinoTrasLogin, guardarDatos, leerObjeto, leerSesion, persistirSesion } from '../utils/almacenamiento'
 import { rutaImagen } from '../utils/formato'
 import { useCarrito } from '../hooks/useCarrito'
-import { actualizarPlan, borrarPlan, crearPlan } from '../services/planesService'
+import { actualizarPlan, borrarPlan, crearPlan, listarPlanes } from '../services/planesService'
+import { crearReserva } from '../services/reservasService'
 import { actualizarUsuario, borrarUsuario, crearUsuario, iniciarSesion, listarUsuarios } from '../services/usuariosService'
 
 // Solo se recupera la sesión si coincide con el correo guardado.
@@ -146,9 +147,17 @@ export function NutrividaContainer({ children, planesIniciales }) {
       cerrarSesion()
     }
   }
+  // Vuelve a pedir los planes para mostrar los cupos reales.
+  async function refrescarPlanes() {
+    try {
+      setPlanes(await listarPlanes())
+    } catch {
+      // Si falla, se mantienen los planes que ya estaban en pantalla.
+    }
+  }
 
-  // RESERVA: valida toda la selección antes de descontar un solo cupo.
-  function confirmarCita(fecha, hora) {
+  // RESERVA: la API comprueba los cupos, calcula el total y guarda la cita.
+  async function confirmarCita(fecha, hora) {
     const sesionActual = leerSesion()
 
     if (
@@ -167,32 +176,40 @@ export function NutrividaContainer({ children, planesIniciales }) {
       return { error: 'Tu carrito está vacío.' }
     }
 
-    const actuales = planes
+    let reserva
 
-    for (const item of carrito) {
-      const plan = actuales.find((actual) => actual.id === item.id)
-
-      if (!plan || item.cantidad > plan.stock) {
-        return {
-          error: 'Un plan ya no está disponible o no tiene cupos suficientes. ' +
-            'Revisa Mis Horas.',
-        }
-      }
+    try {
+      reserva = await crearReserva({
+        correoPaciente: sesion.correo,
+        fecha,
+        hora,
+        detalle: carrito.map((item) => ({
+          planId: item.id,
+          cantidad: item.cantidad,
+        })),
+      })
+    } catch (error) {
+      refrescarPlanes()
+      return { error: error.message }
     }
 
-    const actualizados = actuales.map((plan) => ({
-      ...plan,
-      stock: plan.stock - (
-        carrito.find((item) => item.id === plan.id)?.cantidad ?? 0
-      ),
-    }))
-
-    const cita = { planes: carrito, total, fecha, hora, correoPaciente: sesion.correo }
+    const cita = {
+      planes: reserva.detalle.map((item) => ({
+        id: item.planId,
+        nombre: item.nombre,
+        precio: item.precio,
+        cantidad: item.cantidad,
+      })),
+      total: reserva.total,
+      fecha: reserva.fecha,
+      hora: reserva.hora,
+      correoPaciente: sesion.correo,
+    }
 
     guardarDatos('ultimaCita', cita)
-    setPlanes(actualizados)
     setUltimaCita(cita)
     vaciarCarrito()
+    refrescarPlanes()
 
     return { cita }
   }

@@ -1,7 +1,8 @@
 package cl.nutrivida.planes.exception;
 
 import java.time.OffsetDateTime;
-import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,11 +25,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidation(MethodArgumentNotValidException ex,
             HttpServletRequest request) {
-        String mensaje = ex.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getDefaultMessage())
-                .collect(Collectors.joining(", "));
-        return buildResponse(HttpStatus.BAD_REQUEST, "Error de validación: " + mensaje,
+        // Un mensaje por cada campo con error
+        Map<String, String> campos = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors().forEach(error -> campos.merge(
+                error.getField(), error.getDefaultMessage(), (a, b) -> a + ", " + b));
+
+        ResponseEntity<ApiErrorResponse> respuesta = buildResponse(HttpStatus.BAD_REQUEST,
+                "Error de validación: " + String.join(", ", campos.values()),
                 request.getRequestURI());
+        respuesta.getBody().setCampos(campos);
+        return respuesta;
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -37,7 +43,7 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "JSON inválido o con tipos incorrectos",
                 request.getRequestURI());
     }
-    
+
     @ExceptionHandler(SinCuposException.class)
     public ResponseEntity<ApiErrorResponse> handleSinCupos(SinCuposException ex,
             HttpServletRequest request) {

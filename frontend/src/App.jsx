@@ -20,6 +20,7 @@ import { CarritoPage } from './components/pages/reservas/CarritoPage'
 import { AgendarCitaPage } from './components/pages/reservas/AgendarCitaPage'
 import { ConfirmacionPage } from './components/pages/reservas/ConfirmacionPage'
 import { NoEncontradaPage } from './components/pages/publicas/NoEncontradaPage'
+import { CargaUsuariosContainer } from './containers/CargaUsuariosContainer'
 import './App.css'
 
 
@@ -71,9 +72,11 @@ function App() {
           <Route path="admin/planes" element={<PlanesAdminPage />} />
           <Route path="admin/planes/nuevo" element={<PlanAdminPage />} />
           <Route path="admin/planes/:id/editar" element={<PlanAdminPage />} />
+          <Route element={<CargaUsuariosContainer />}>
           <Route path="admin/usuarios" element={<UsuariosAdminPage />} />
           <Route path="admin/usuarios/nuevo" element={<UsuarioAdminPage />} />
           <Route path="admin/usuarios/:run/editar" element={<UsuarioAdminPage />} />
+          </Route>
         </Route>
 
         {RUTAS_ANTERIORES.map(([ruta, destino, tipo]) => (

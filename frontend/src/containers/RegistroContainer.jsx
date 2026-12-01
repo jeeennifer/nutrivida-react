@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNutrivida } from '../hooks/useNutrivida'
 import { useFormulario } from '../hooks/useFormulario'
 import { FormularioNutrivida } from '../components/organisms/FormularioNutrivida'
@@ -9,21 +10,24 @@ import {
   validarTexto,
 } from '../utils/validaciones'
 
-// CONTAINER: registra pacientes y evita duplicados por RUN o correo.
-export function RegistroContainer() {
-  const { usuarios, guardarUsuario } = useNutrivida()
-  const form = useFormulario({
-    run: '',
-    nombre: '',
-    apellidos: '',
-    correo: '',
-    password: '',
-  })
+const VACIO = {
+  run: '',
+  nombre: '',
+  apellidos: '',
+  correo: '',
+  password: '',
+}
 
-  function enviar(evento) {
+// CONTAINER: registra pacientes mediante la API.
+export function RegistroContainer() {
+  const { guardarUsuario } = useNutrivida()
+  const form = useFormulario(VACIO)
+  const [guardando, setGuardando] = useState(false)
+
+  async function enviar(evento) {
     evento.preventDefault()
 
-    if (form.enviando) {
+    if (guardando || form.enviando) {
       return
     }
 
@@ -40,45 +44,36 @@ export function RegistroContainer() {
       return
     }
 
-    const run = datos.run.trim().toUpperCase()
-    const correo = datos.correo.trim().toLowerCase()
-    const existe = usuarios.some(
-      (usuario) => usuario.run === run || usuario.correo.toLowerCase() === correo,
-    )
+    setGuardando(true)
 
-    if (existe) {
-      form.error('Ya existe una cuenta con ese correo o RUN.')
-      return
+    try {
+      await guardarUsuario({
+        run: datos.run.trim().toUpperCase(),
+        nombre: datos.nombre.trim(),
+        apellidos: datos.apellidos.trim(),
+        correo: datos.correo.trim().toLowerCase(),
+        password: datos.password,
+        tipo: 'Paciente',
+      })
+
+      form.setValores(VACIO)
+      form.exito(
+        '¡Cuenta creada con éxito! Ahora puedes iniciar sesión.',
+        '/login',
+        900,
+      )
+    } catch (error) {
+      form.error(error.message)
+    } finally {
+      setGuardando(false)
     }
-
-    guardarUsuario({
-      run,
-      nombre: datos.nombre.trim(),
-      apellidos: datos.apellidos.trim(),
-      correo,
-      password: datos.password,
-      tipo: 'Paciente',
-    })
-
-    form.setValores({
-      run: '',
-      nombre: '',
-      apellidos: '',
-      correo: '',
-      password: '',
-    })
-
-    form.exito(
-      '¡Cuenta creada con éxito! Ahora puedes iniciar sesión.',
-      '/login',
-      900,
-    )
   }
 
   return (
     <FormularioNutrivida
       configuracion={FORMULARIOS.registro}
       {...form}
+      enviando={guardando || form.enviando}
       onSubmit={enviar}
     />
   )

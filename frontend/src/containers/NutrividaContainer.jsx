@@ -1,34 +1,42 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ContextoNutrivida } from '../context/NutriContext'
-import { USUARIOS_INICIALES } from '../data/usuariosData'
-import { borrarDestinoTrasLogin, guardarDatos, leerLista, leerObjeto, leerSesion, persistirSesion } from '../utils/almacenamiento'
+import { borrarDestinoTrasLogin, guardarDatos, leerObjeto, leerSesion, persistirSesion } from '../utils/almacenamiento'
 import { rutaImagen } from '../utils/formato'
 import { useCarrito } from '../hooks/useCarrito'
 import { actualizarPlan, borrarPlan, crearPlan } from '../services/planesService'
+import { actualizarUsuario, borrarUsuario, crearUsuario, iniciarSesion, listarUsuarios } from '../services/usuariosService'
+
+// Solo se recupera la sesión si coincide con el correo guardado.
+function leerUsuarioSesion() {
+  const identidad = leerSesion()
+  const usuario = leerObjeto('usuarioSesion')
+
+  return identidad && usuario?.correo?.toLowerCase() === identidad.correo
+    ? usuario
+    : null
+}
+
+// Guarda los datos de la sesión, nunca la contraseña.
+function persistirUsuarioSesion(usuario) {
+  const datos = usuario && {
+    run: usuario.run,
+    nombre: usuario.nombre,
+    correo: usuario.correo,
+    tipo: usuario.tipo,
+  }
+
+  guardarDatos('usuarioSesion', datos)
+  persistirSesion(datos)
+
+  return datos
+}
 
 // CONTAINER raíz: estado y persistencia de Nutrivida.
 export function NutrividaContainer({ children, planesIniciales }) {
   const [planes, setPlanes] = useState(planesIniciales)
-  const [usuarios, setUsuarios] = useState(() =>
-    leerLista('usuarios', USUARIOS_INICIALES),
-  )
-  const [identidad, setIdentidad] = useState(leerSesion)
+  const [usuarios, setUsuarios] = useState([])
+  const [sesion, setSesion] = useState(leerUsuarioSesion)
   const [ultimaCita, setUltimaCita] = useState(() => leerObjeto('ultimaCita'))
-
-  const sesion = useMemo(() => {
-    const usuario = identidad && usuarios.find(
-      (item) => item.correo.toLowerCase() === identidad.correo,
-    )
-
-    return usuario
-      ? {
-          run: usuario.run,
-          nombre: usuario.nombre,
-          correo: usuario.correo,
-          tipo: usuario.tipo,
-        }
-      : null
-  }, [identidad, usuarios])
 
   const catalogo = useMemo(() =>
     planes.map((plan) => ({
@@ -45,10 +53,6 @@ export function NutrividaContainer({ children, planesIniciales }) {
     eliminarDelCarrito, vaciarCarrito,
   } = useCarrito(catalogo)
 
-  // PERSISTENCIA: conserva las mismas claves que utilizaba el sitio HTML.
-  useEffect(() => guardarDatos('usuarios', usuarios), [usuarios])
-  useEffect(() => persistirSesion(sesion), [sesion])
-
   // SINCRONIZACIÓN: recoge cambios realizados desde otra pestaña del sitio.
   useEffect(() => {
     function sincronizar(evento) {
@@ -56,15 +60,11 @@ export function NutrividaContainer({ children, planesIniciales }) {
         return
       }
 
-      if (!evento.key || evento.key === 'usuarios') {
-        setUsuarios(leerLista('usuarios', USUARIOS_INICIALES))
-      }
-
       if (
         !evento.key ||
-        ['sesionActiva', 'correoSesion'].includes(evento.key)
+        ['sesionActiva', 'correoSesion', 'usuarioSesion'].includes(evento.key)
       ) {
-        setIdentidad(leerSesion())
+        setSesion(leerUsuarioSesion())
       }
 
       if (!evento.key || evento.key === 'ultimaCita') {
@@ -77,19 +77,21 @@ export function NutrividaContainer({ children, planesIniciales }) {
     return () => window.removeEventListener('storage', sincronizar)
   }, [])
 
-  // SESIÓN: actualiza la identidad y limpia las selecciones al salir.
-  function ingresar(usuario) {
-    setIdentidad({ correo: usuario.correo.toLowerCase() })
+  // SESIÓN: las credenciales se comprueban en la API.
+  async function ingresar(correo, password) {
+    const usuario = await iniciarSesion(correo, password)
+    setSesion(persistirUsuarioSesion(usuario))
+    return usuario
   }
 
   function cerrarSesion() {
-    persistirSesion(null)
+    persistirUsuarioSesion(null)
     borrarDestinoTrasLogin()
-    setIdentidad(null)
+    setSesion(null)
     vaciarCarrito()
     setPanelAbierto(false)
   }
-  
+
   // PLANES: se guardan en la API y luego se actualiza la pantalla.
   async function guardarPlan(datos, id) {
     if (id) {
@@ -112,33 +114,32 @@ export function NutrividaContainer({ children, planesIniciales }) {
     eliminarDelCarrito(id)
   }
 
-  // USUARIOS: creación, edición y eliminación de cuentas.
-  function guardarUsuario(datos, runOriginal) {
-    if (
-      runOriginal &&
-      !usuarios.some((usuario) => usuario.run === runOriginal)
-    ) {
-      return false
+  // USUARIOS: se consultan y guardan mediante la API.
+  const cargarUsuarios = useCallback(async () => {
+    setUsuarios(await listarUsuarios())
+  }, [])
+
+  async function guardarUsuario(datos, runOriginal) {
+    if (!runOriginal) {
+      const creado = await crearUsuario(datos)
+      setUsuarios((actuales) => [...actuales, creado])
+      return
     }
 
-    if (runOriginal) {
-      setUsuarios((actuales) =>
-        actuales.map((usuario) =>
-          usuario.run === runOriginal ? { ...usuario, ...datos } : usuario,
-        ),
-      )
+    const guardado = await actualizarUsuario(runOriginal, datos)
+    setUsuarios((actuales) =>
+      actuales.map((usuario) =>
+        usuario.run === runOriginal ? guardado : usuario,
+      ),
+    )
 
-      if (sesion?.run === runOriginal) {
-        setIdentidad({ correo: datos.correo })
-      }
-    } else {
-      setUsuarios((actuales) => [...actuales, datos])
+    if (sesion?.run === runOriginal) {
+      setSesion(persistirUsuarioSesion(guardado))
     }
-
-    return true
   }
 
-  function eliminarUsuario(run) {
+  async function eliminarUsuario(run) {
+    await borrarUsuario(run)
     setUsuarios((actuales) => actuales.filter((usuario) => usuario.run !== run))
 
     if (sesion?.run === run) {
@@ -154,7 +155,7 @@ export function NutrividaContainer({ children, planesIniciales }) {
       !sesionActual ||
       sesionActual.correo !== sesion?.correo.toLowerCase()
     ) {
-      setIdentidad(sesionActual)
+      setSesion(leerUsuarioSesion())
 
       return {
         error: 'Debes iniciar sesión para confirmar la cita.',
@@ -200,7 +201,7 @@ export function NutrividaContainer({ children, planesIniciales }) {
     planes: catalogo, usuarios, carrito, total, cantidad, sesion, ultimaCita,
     panelAbierto, setPanelAbierto, aviso, setAviso,
     agregarPlan, restarPlan, eliminarDelCarrito, vaciarCarrito,
-    ingresar, cerrarSesion, guardarPlan, eliminarPlan, guardarUsuario, eliminarUsuario, confirmarCita,
+    ingresar, cerrarSesion, guardarPlan, eliminarPlan, cargarUsuarios, guardarUsuario, eliminarUsuario, confirmarCita,
   }
 
   return (

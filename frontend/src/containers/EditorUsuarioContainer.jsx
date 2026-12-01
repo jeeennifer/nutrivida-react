@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNutrivida } from '../hooks/useNutrivida'
 import { useFormulario } from '../hooks/useFormulario'
 import { FormularioNutrivida } from '../components/organisms/FormularioNutrivida'
@@ -12,7 +13,8 @@ import {
 // CONTAINER: formulario de creación y edición de un usuario.
 // El RUN identifica la cuenta y queda bloqueado durante la edición.
 export function EditorUsuarioContainer({ usuario }) {
-  const { usuarios, guardarUsuario } = useNutrivida()
+  const { guardarUsuario } = useNutrivida()
+  const [guardando, setGuardando] = useState(false)
   const form = useFormulario({
     run: usuario?.run ?? '',
     nombre: usuario?.nombre ?? '',
@@ -33,10 +35,10 @@ export function EditorUsuarioContainer({ usuario }) {
     ),
   }
 
-  function enviar(evento) {
+  async function enviar(evento) {
     evento.preventDefault()
 
-    if (form.enviando) {
+    if (guardando || form.enviando) {
       return
     }
 
@@ -58,42 +60,36 @@ export function EditorUsuarioContainer({ usuario }) {
       return
     }
 
-    const run = datos.run.trim().toUpperCase()
-    const correo = datos.correo.trim().toLowerCase()
-    const existe = usuarios.some((actual) =>
-      actual.run !== usuario?.run &&
-      (actual.run === run || actual.correo.toLowerCase() === correo),
-    )
-
-    if (existe) {
-      form.error('Ya existe otra cuenta con ese correo o RUN.')
-      return
-    }
-
     const nuevos = {
-      run,
+      run: datos.run.trim().toUpperCase(),
       nombre: datos.nombre.trim(),
       apellidos: datos.apellidos.trim(),
-      correo,
+      correo: datos.correo.trim().toLowerCase(),
       tipo: datos.tipo,
     }
 
+    // Al editar, si la contraseña queda vacía se mantiene la anterior.
     if (datos.password) {
       nuevos.password = datos.password
     }
 
-    if (!guardarUsuario(nuevos, usuario?.run)) {
-      form.error('La cuenta ya no está disponible. Vuelve al listado.')
-      return
-    }
+    setGuardando(true)
 
-    form.exito('Usuario guardado correctamente.', '/admin/usuarios')
+    try {
+      await guardarUsuario(nuevos, usuario?.run)
+      form.exito('Usuario guardado correctamente.', '/admin/usuarios')
+    } catch (error) {
+      form.error(error.message)
+    } finally {
+      setGuardando(false)
+    }
   }
 
   return (
     <FormularioNutrivida
       configuracion={configuracion}
       {...form}
+      enviando={guardando || form.enviando}
       onSubmit={enviar}
     />
   )

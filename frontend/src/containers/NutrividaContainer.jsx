@@ -93,26 +93,32 @@ export function NutrividaContainer({ children, planesIniciales }) {
     setPanelAbierto(false)
   }
 
-  // PLANES: se guardan en la API y luego se actualiza la pantalla.
+  // PLANES: se guardan en la API y luego se vuelve a pedir el listado.
+  async function refrescarPlanes() {
+    try {
+      setPlanes(await listarPlanes())
+    } catch {
+      // Si falla, se mantienen los planes que ya estaban en pantalla.
+    }
+  }
+
   async function guardarPlan(datos, id) {
     if (id) {
-      const guardado = await actualizarPlan(id, datos)
-      setPlanes((actuales) =>
-        actuales.map((plan) => (plan.id === id ? guardado : plan)),
-      )
+      await actualizarPlan(id, datos)
     } else {
-      const creado = await crearPlan({
+      await crearPlan({
         ...datos,
         imagen: '/assets/img/plan-consulta.jpg',
       })
-      setPlanes((actuales) => [...actuales, creado])
     }
+
+    await refrescarPlanes()
   }
 
   async function eliminarPlan(id) {
     await borrarPlan(id)
-    setPlanes((actuales) => actuales.filter((plan) => plan.id !== id))
     eliminarDelCarrito(id)
+    await refrescarPlanes()
   }
 
   // USUARIOS: se consultan y guardan mediante la API.
@@ -120,40 +126,42 @@ export function NutrividaContainer({ children, planesIniciales }) {
     setUsuarios(await listarUsuarios())
   }, [])
 
-  async function guardarUsuario(datos, runOriginal) {
-    if (!runOriginal) {
-      const creado = await crearUsuario(datos)
-      setUsuarios((actuales) => [...actuales, creado])
+  async function refrescarUsuarios() {
+    // El registro público no necesita pedir la lista de usuarios.
+    if (sesion?.tipo !== 'Administrador') {
       return
     }
 
-    const guardado = await actualizarUsuario(runOriginal, datos)
-    setUsuarios((actuales) =>
-      actuales.map((usuario) =>
-        usuario.run === runOriginal ? guardado : usuario,
-      ),
-    )
-
-    if (sesion?.run === runOriginal) {
-      setSesion(persistirUsuarioSesion(guardado))
+    try {
+      await cargarUsuarios()
+    } catch {
+      // El cambio ya se guardó: no se informa como un error al guardar.
     }
+  }
+
+  async function guardarUsuario(datos, runOriginal) {
+    if (!runOriginal) {
+      await crearUsuario(datos)
+    } else {
+      const guardado = await actualizarUsuario(runOriginal, datos)
+
+      if (sesion?.run === runOriginal) {
+        setSesion(persistirUsuarioSesion(guardado))
+      }
+    }
+
+    await refrescarUsuarios()
   }
 
   async function eliminarUsuario(run) {
     await borrarUsuario(run)
-    setUsuarios((actuales) => actuales.filter((usuario) => usuario.run !== run))
 
     if (sesion?.run === run) {
       cerrarSesion()
+      return
     }
-  }
-  // Vuelve a pedir los planes para mostrar los cupos reales.
-  async function refrescarPlanes() {
-    try {
-      setPlanes(await listarPlanes())
-    } catch {
-      // Si falla, se mantienen los planes que ya estaban en pantalla.
-    }
+
+    await refrescarUsuarios()
   }
 
   // RESERVA: la API comprueba los cupos, calcula el total y guarda la cita.

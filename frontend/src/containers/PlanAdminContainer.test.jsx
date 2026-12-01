@@ -7,12 +7,23 @@ import { PlanesAdminContainer } from './PlanesAdminContainer'
 import { PLANES_INICIALES } from '../data/planesData'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
+// Guarda el cambio para devolverlo cuando se vuelva a pedir el listado
+const servidor = vi.hoisted(() => ({ planActualizado: null }))
+
 vi.mock('../services/planesService', () => ({
-  actualizarPlan: vi.fn(async (id, datos) => ({
-    id,
-    ...datos,
-    imagen: '/assets/img/plan-consulta.jpg',
-  })),
+  actualizarPlan: vi.fn(async (id, datos) => {
+    servidor.planActualizado = {
+      id,
+      ...datos,
+      imagen: '/assets/img/plan-consulta.jpg',
+    }
+    return servidor.planActualizado
+  }),
+  listarPlanes: vi.fn(async () =>
+    PLANES_INICIALES.map((plan) =>
+      plan.id === servidor.planActualizado?.id ? servidor.planActualizado : plan,
+    ),
+  ),
 }))
 
 // Cada prueba parte con el almacenamiento vacío: así el plan 1 vuelve a $25.000

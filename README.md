@@ -1,436 +1,205 @@
-# NutriVida React
+# NutriVida
 
-**NutriVida** es una aplicación web para una clínica de asesoría nutricional, desarrollada con React y Vite. Permite conocer al equipo clínico, explorar planes nutricionales, consultar artículos, crear cuentas de pacientes y gestionar reservas de citas.
+Aplicación web para una clínica de asesoría nutricional. Permite explorar planes, leer artículos, registrarse, reservar citas y administrar planes y usuarios.
 
-La aplicación también incorpora un panel de administración para gestionar planes nutricionales y usuarios.
+El frontend está desarrollado con React y se comunica mediante REST con tres microservicios Spring Boot, a través de un API Gateway.
 
-El proyecto se desarrolló a partir de la versión original de NutriVida, implementada con HTML, CSS y JavaScript. La nueva arquitectura utiliza componentes reutilizables, navegación mediante React Router, estado compartido, validaciones, persistencia local y pruebas automatizadas.
+## Tecnologías
 
-## Tecnologías utilizadas
-
-| Tecnología | Uso en el proyecto |
+| Parte | Tecnologías |
 |---|---|
-| React 19 | Construcción de interfaces mediante componentes, props y estado |
-| Vite 8 | Entorno de desarrollo y compilación de la aplicación |
-| JavaScript (ES Modules) | Implementación de la lógica y organización del código |
-| React Router 7 | Navegación entre páginas y protección de rutas |
-| React Bootstrap 2 | Componentes visuales y distribución responsive |
-| Bootstrap 5 | Grilla, utilidades y estilos base |
-| Vitest 5 | Ejecución de pruebas unitarias y de componentes |
-| React Testing Library | Comprobación del comportamiento de componentes React |
-| jsdom | Simulación del entorno de navegador durante las pruebas |
-| Oxlint | Análisis estático del código |
-| localStorage | Persistencia de información en el navegador |
+| Frontend | React, Vite, React Router, React Bootstrap |
+| Backend | Java 17, Spring Boot, Spring Web, Spring Data JPA, Validation, Lombok |
+| Base de datos | MariaDB y Liquibase |
+| Pruebas | Vitest, React Testing Library, JUnit y Mockito |
 
-## Instalación y ejecución
+## Arquitectura
 
-### Requisitos
+| Servicio | Puerto | Base de datos | Responsabilidad |
+|---|---|---|---|
+| `api-gateway` | 8080 | — | Punto de entrada único; deriva cada ruta al microservicio correspondiente |
+| `planes-service` | 8091 | `nutrivida_planes` | Planes y cupos |
+| `usuarios-service` | 8092 | `nutrivida_usuarios` | Usuarios e inicio de sesión |
+| `reservas-service` | 8093 | `nutrivida_reservas` | Reservas de citas |
 
-- Node.js 22.12 o superior, o Node.js 24 LTS.
-- npm.
-- Navegador web actualizado.
+El frontend y Postman solo hablan con el gateway (`http://localhost:8080/api/v1`):
 
-### Iniciar el proyecto
-
-Clonar el repositorio:
-
-```bash
-git clone https://github.com/jeeennifer/nutrivida-react.git
-```
-
-Ingresar a la carpeta:
-
-```bash
-cd nutrivida-react
-```
-
-Instalar las dependencias:
-
-```bash
-npm install
-```
-
-Iniciar el servidor de desarrollo:
-
-```bash
-npm run dev
-```
-
-Abrir la dirección indicada por Vite en la terminal, normalmente:
-
-```text
-http://localhost:5173
-```
-
-La aplicación utiliza datos locales y no requiere configurar una API, base de datos o variables de entorno para ejecutarse.
-
-## Comandos disponibles
-
-| Comando | Descripción |
+| Ruta | Servicio de destino |
 |---|---|
-| `npm install` | Instala las dependencias |
-| `npm ci` | Realiza una instalación limpia utilizando `package-lock.json` |
-| `npm run dev` | Inicia el servidor de desarrollo |
-| `npm run build` | Genera la versión compilada en `dist/` |
-| `npm run preview` | Permite visualizar la versión compilada |
-| `npm run lint` | Analiza el código con Oxlint |
-| `npm test` | Ejecuta Vitest en modo interactivo |
-| `npm run test:run` | Ejecuta todas las pruebas una sola vez |
-| `npm run coverage` | Ejecuta las pruebas y genera el informe de cobertura |
+| `/api/v1/planes/**` | `planes-service` (8091) |
+| `/api/v1/usuarios/**` y `/api/v1/auth/**` | `usuarios-service` (8092) |
+| `/api/v1/reservas/**` | `reservas-service` (8093) |
 
-## Estructura del proyecto
+Las rutas `/api/v1/planes/cupos/**` son internas: el gateway las bloquea (404) y solo las usa `reservas-service`, que llama directo a `planes-service`.
+
+Al reservar, `reservas-service` pide a `planes-service` que descuente los cupos, usa los precios que recibe para calcular el total y guarda la reserva. Si el guardado falla, intenta devolver los cupos.
+
+## Estructura
 
 ```text
 nutrivida-react/
+├── backend/
+│   ├── api-gateway/
+│   ├── planes-service/
+│   ├── usuarios-service/
+│   └── reservas-service/
+├── frontend/
+│   ├── public/
+│   └── src/
 ├── doc/
-│   └── guia_migracion.md
-├── public/
-│   └── assets/
-│       └── img/
-├── src/
-│   ├── components/
-│   │   ├── atoms/
-│   │   ├── molecules/
-│   │   ├── organisms/
-│   │   ├── templates/
-│   │   └── pages/
-│   │       ├── admin/
-│   │       ├── auth/
-│   │       ├── blog/
-│   │       ├── publicas/
-│   │       └── reservas/
-│   ├── containers/
-│   ├── context/
-│   ├── data/
-│   ├── hooks/
-│   ├── utils/
-│   ├── App.jsx
-│   ├── App.css
-│   ├── index.css
-│   ├── main.jsx
-│   └── setupTests.js
-├── index.html
-├── package.json
-├── package-lock.json
-├── vite.config.js
+├── HELP_TESTS.md
 └── README.md
 ```
 
-### Responsabilidad de cada carpeta
+Cada microservicio se organiza en capas: `controller`, `service`, `repository`, `model`, `dto`, `exception` y `config`. `reservas-service` incluye además `client`, para comunicarse con `planes-service`.
 
-| Carpeta o archivo | Responsabilidad |
+El frontend usa **Atomic Design** (`atoms`, `molecules`, `organisms`, `templates` y `pages`) y separa la lógica (`containers`) de la presentación. Las llamadas a las API están en `src/services/`.
+
+## Ejecución local
+
+### Requisitos
+
+- Java 17.
+- Node.js 22.12 o superior, o Node.js 24 LTS.
+- MariaDB 10.6 o superior (por ejemplo, la incluida en XAMPP).
+
+### 1. Obtener el proyecto
+
+```bash
+git clone -b backend-springboot https://github.com/jeeennifer/nutrivida-react.git
+cd nutrivida-react
+```
+
+### 2. Iniciar la base de datos
+
+En XAMPP, iniciar **MySQL**. Por defecto, los servicios usan el usuario `root` sin contraseña, solo para desarrollo local.
+
+Cada servicio crea su base de datos si no existe, y Liquibase aplica las tablas y datos iniciales pendientes al arrancar.
+
+### 3. Iniciar los microservicios y el gateway
+
+Hay que iniciar los cuatro. Abrir una terminal para cada uno, desde la carpeta principal. Comandos para Windows PowerShell:
+
+```powershell
+cd backend\planes-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd backend\usuarios-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd backend\reservas-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd backend\api-gateway
+.\mvnw.cmd spring-boot:run
+```
+
+### 4. Iniciar el frontend
+
+En una quinta terminal:
+
+```powershell
+cd frontend
+npm ci
+```
+
+Solo si todavía no existe `.env.local`, crearlo a partir del ejemplo:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Luego:
+
+```powershell
+npm run dev
+```
+
+Abrir `http://localhost:5173`.
+
+## Variables de entorno
+
+### Backend
+
+Tienen valores por defecto para desarrollo local.
+
+| Variable | Uso |
 |---|---|
-| `public/assets/img/` | Imágenes y recursos gráficos de NutriVida |
-| `src/components/atoms/` | Elementos visuales básicos |
-| `src/components/molecules/` | Combinaciones pequeñas de componentes |
-| `src/components/organisms/` | Secciones completas de la interfaz |
-| `src/components/templates/` | Distribuciones reutilizables de páginas |
-| `src/components/pages/` | Composición de las distintas vistas |
-| `src/containers/` | Lógica de negocio, operaciones, validaciones y navegación |
-| `src/context/` | Declaración del contexto compartido |
-| `src/hooks/` | Hooks personalizados para lógica reutilizable |
-| `src/data/` | Datos iniciales y configuraciones |
-| `src/utils/` | Funciones de validación, formato, almacenamiento y presentación |
-| `src/App.jsx` | Definición de rutas de navegación |
-| `src/main.jsx` | Punto de entrada y montaje de React |
-| `src/setupTests.js` | Configuración de las herramientas de pruebas |
-| `src/App.css` | Estilos propios de NutriVida |
-| `src/index.css` | Estilos generales |
-| `vite.config.js` | Configuración de Vite y Vitest |
-| `doc/guia_migracion.md` | Documentación técnica de la arquitectura y migración |
+| `PORT` | Puerto del servicio |
+| `DB_URL` | Dirección de su base de datos |
+| `DB_USER` | Usuario de la base de datos |
+| `DB_PASSWORD` | Contraseña de la base de datos |
+| `DDL_AUTO` | Modo de Hibernate; por defecto `validate` |
+| `CORS_ORIGINS` | Orígenes del frontend permitidos (en el gateway; los servicios también lo usan si se les llama directo) |
+| `PLANES_URL` | Solo en reservas: dirección de la API de planes |
+| `PLANES_SERVICE_URL`, `USUARIOS_SERVICE_URL`, `RESERVAS_SERVICE_URL` | Solo en el gateway: dirección de cada microservicio |
 
-Los archivos de pruebas se encuentran junto a los módulos correspondientes, utilizando las extensiones `.test.js` y `.test.jsx`.
+`PORT` y `DB_URL` son diferentes para cada servicio.
 
-## Arquitectura de la aplicación
+### Frontend (`frontend/.env.local`)
 
-NutriVida utiliza una arquitectura basada en componentes reutilizables, organizada mediante **Atomic Design** y separación de responsabilidades entre lógica y presentación.
+```dotenv
+VITE_PLANES_API_URL=http://localhost:8080/api/v1
+VITE_USUARIOS_API_URL=http://localhost:8080/api/v1
+VITE_RESERVAS_API_URL=http://localhost:8080/api/v1
+```
 
-### Atomic Design
+Después de cambiarlas, reiniciar Vite. No guardar secretos en variables `VITE_`, porque quedan visibles en el navegador.
 
-Los componentes se distribuyen en cinco niveles:
+## Endpoints
 
-| Nivel | Responsabilidad | Ejemplos |
+Las rutas se consultan por el gateway (`http://localhost:8080`). Los puertos indicados son los de cada servicio.
+
+### Planes (puerto 8091)
+
+| Método | Ruta | Acción |
 |---|---|---|
-| Atoms | Elementos básicos de interfaz | `BotonNutrivida`, `EntradaCampo`, `ImagenNutrivida` |
-| Molecules | Combinaciones pequeñas de elementos | `CampoFormulario`, `TarjetaPlan`, `ControlCupos` |
-| Organisms | Secciones completas de una página | `Header`, `GrillaPlanes`, `FormularioNutrivida` |
-| Templates | Estructura y distribución de contenido | `MainTemplate`, `PaginaTemplate`, `CarritoTemplate` |
-| Pages | Composición de las vistas | `PlanesPage`, `ArticuloPage`, `IngresoPage` |
+| GET | `/api/v1/planes` | Listar |
+| GET | `/api/v1/planes/{id}` | Consultar |
+| POST | `/api/v1/planes` | Crear |
+| PUT | `/api/v1/planes/{id}` | Actualizar |
+| DELETE | `/api/v1/planes/{id}` | Eliminar |
+| POST | `/api/v1/planes/cupos/descontar` | Descontar cupos |
+| POST | `/api/v1/planes/cupos/devolver` | Devolver cupos |
 
-Esta organización facilita reutilizar componentes, mantener los estilos y separar las responsabilidades de cada parte de la interfaz.
+### Usuarios (puerto 8092)
 
-### Container / Presentational
+| Método | Ruta | Acción |
+|---|---|---|
+| GET | `/api/v1/usuarios` | Listar |
+| GET | `/api/v1/usuarios/{run}` | Consultar |
+| POST | `/api/v1/usuarios` | Crear |
+| PUT | `/api/v1/usuarios/{run}` | Actualizar |
+| DELETE | `/api/v1/usuarios/{run}` | Eliminar |
+| POST | `/api/v1/auth/login` | Comprobar las credenciales |
 
-La aplicación separa la lógica de negocio de la representación visual.
+### Reservas (puerto 8093)
 
-Los **containers** se encargan de consultar datos, ejecutar operaciones, realizar validaciones y gestionar la navegación.
+| Método | Ruta | Acción |
+|---|---|---|
+| GET | `/api/v1/reservas` | Listar (admite `?correo=`) |
+| GET | `/api/v1/reservas/{id}` | Consultar |
+| POST | `/api/v1/reservas` | Crear |
 
-Los **componentes de presentación** reciben información y funciones mediante props para construir la interfaz y comunicar las acciones del usuario.
-
-Por ejemplo:
-
-- `PlanesContainer` obtiene el catálogo y proporciona las acciones relacionadas con la selección de planes.
-- `GrillaPlanes` organiza visualmente los planes.
-- `TarjetaPlan` representa cada plan y comunica la acción de agendar.
-
-### Estado y contexto
-
-`NutrividaContainer` proporciona el estado compartido de planes, usuarios, sesión y reservas.
-
-El contexto se declara en `src/context/NutriContext.js` y se consulta mediante el hook `useNutrivida`.
-
-El hook `useCarrito` administra la selección de planes, cantidades, totales y estado del panel lateral.
-
-El hook `useFormulario` reutiliza el manejo de valores, errores y mensajes de formularios.
+Los errores se devuelven en JSON. Los errores de validación de los datos recibidos incluyen además `campos`, con los mensajes separados por campo.
 
 ## Funcionalidades
 
-### Sitio público
+- **Sitio público:** inicio, información de la clínica, catálogo y detalle de planes, blog y formulario de contacto.
+- **Pacientes:** registro, inicio de sesión, selección de planes, agendamiento y confirmación de la cita.
+- **Administración:** crear, consultar, editar y eliminar planes y usuarios.
 
-- Página de inicio con presentación de la clínica y planes destacados.
-- Información sobre NutriVida y su equipo clínico.
-- Catálogo de planes nutricionales.
-- Vista de detalle de cada plan.
-- Blog de nutrición con artículos y páginas de detalle.
-- Formulario de contacto con validaciones y confirmación en pantalla.
-
-### Pacientes y reservas
-
-- Registro de pacientes.
-- Inicio y cierre de sesión.
-- Selección de planes desde el catálogo o sus detalles.
-- Panel lateral con resumen de planes seleccionados.
-- Página «Mis Horas» con cantidades y totales.
-- Control de disponibilidad según los cupos de cada plan.
-- Agendamiento mediante selección de fecha y horario.
-- Confirmación de la cita realizada.
-
-### Administración
-
-El acceso administrativo requiere iniciar sesión con una cuenta de tipo Administrador.
-
-Incluye:
-
-- Panel de administración.
-- Listado de planes nutricionales.
-- Creación, edición y eliminación de planes.
-- Listado de usuarios registrados.
-- Creación, edición y eliminación de usuarios.
-- Actualización de la información de los planes utilizados en el carrito.
-
-## Navegación y rutas
-
-La aplicación utiliza React Router para mostrar las páginas según la dirección solicitada.
-
-### Rutas públicas
-
-| Ruta | Vista |
-|---|---|
-| `/` | Inicio |
-| `/nosotros` | Información de la clínica |
-| `/contacto` | Formulario de contacto |
-| `/blog` | Artículos de nutrición |
-| `/blog/:id` | Detalle de un artículo |
-| `/planes` | Catálogo de planes |
-| `/planes/:id` | Detalle de un plan |
-| `/carrito` | Mis Horas |
-| `/login` | Inicio de sesión |
-| `/registro` | Registro de pacientes |
-
-### Rutas de pacientes autenticados
-
-| Ruta | Vista |
-|---|---|
-| `/agendar-cita` | Selección de fecha y horario |
-| `/cita-confirmada` | Confirmación de reserva |
-
-### Rutas administrativas
-
-| Ruta | Vista |
-|---|---|
-| `/admin` | Panel principal |
-| `/admin/planes` | Administración de planes |
-| `/admin/planes/nuevo` | Crear plan |
-| `/admin/planes/:id/editar` | Editar plan |
-| `/admin/usuarios` | Administración de usuarios |
-| `/admin/usuarios/nuevo` | Crear usuario |
-| `/admin/usuarios/:run/editar` | Editar usuario |
-
-Los parámetros `:id` y `:run` representan valores variables utilizados para identificar recursos.
-
-Las rutas desconocidas muestran una página no encontrada.
-
-La aplicación también conserva redirecciones desde las direcciones HTML utilizadas anteriormente por NutriVida.
-
-## Datos y persistencia
-
-Los datos iniciales de la aplicación se encuentran en `src/data/`.
-
-Incluyen:
-
-- Planes nutricionales.
-- Usuarios iniciales.
-- Artículos del blog.
-- Contenido de presentación.
-- Configuración de formularios.
-
-La aplicación utiliza `localStorage` para conservar información entre recargas del navegador.
-
-Los principales datos persistidos son:
-
-- Planes.
-- Usuarios.
-- Carrito de reservas.
-- Sesión activa.
-- Última cita confirmada.
-- Destino de navegación después del inicio de sesión.
-
-Los datos se almacenan en el navegador y dependen del origen desde el cual se ejecuta la aplicación.
-
-## Validaciones y reglas de negocio
-
-### Usuarios
-
-- El registro público crea cuentas con rol Paciente.
-- No se permiten cuentas duplicadas por RUN o correo.
-- El correo debe pertenecer a `gmail.com` o `duoc.cl`.
-- La contraseña debe contener al menos seis caracteres.
-- El RUN se valida por formato, sin puntos ni guion y sin comprobar matemáticamente el dígito verificador.
-- Al editar un usuario, el RUN permanece fijo.
-- Dejar vacía la contraseña durante una edición conserva la contraseña existente.
-
-### Planes y reservas
-
-- Los precios se expresan en pesos chilenos (CLP).
-- Los precios no pueden ser negativos.
-- Los cupos deben ser números enteros mayores o iguales a cero.
-- Las cantidades seleccionadas están limitadas por los cupos disponibles.
-- La confirmación de una reserva requiere una sesión activa.
-- La fecha de reserva no puede ser anterior al día actual.
-- El horario debe pertenecer a las opciones disponibles.
-- Antes de confirmar una cita se comprueban nuevamente los cupos.
-- Los cupos se descuentan al confirmar la reserva, no al agregar un plan al carrito.
-
-### Cuenta inicial de administración
+## Cuentas de demostración
 
 | Correo | Contraseña | Rol |
 |---|---|---|
 | `admin@gmail.com` | `Admin123` | Administrador |
+| `paciente@duoc.cl` | `paciente123` | Paciente |
 
-Para utilizar el flujo de paciente, se puede crear una cuenta desde `/registro`.
-
-## Diseño responsive
-
-La aplicación utiliza React Bootstrap y Bootstrap para adaptar la distribución a diferentes tamaños de pantalla.
-
-Entre sus características se encuentran:
-
-- Distribución mediante `Container`, `Row` y `Col`.
-- Tarjetas de planes y artículos adaptables a una, dos o tres columnas.
-- Menú de navegación colapsable en pantallas pequeñas.
-- Imágenes adaptables mediante `Image fluid`.
-- Distribución flexible del carrito y su resumen.
-- Tablas administrativas con desplazamiento horizontal cuando es necesario.
-
-Los estilos propios se encuentran en `App.css` e `index.css` y mantienen la identidad visual de NutriVida.
-
-## Pruebas automatizadas
-
-NutriVida utiliza **Vitest** como herramienta de pruebas, junto con React Testing Library y jsdom.
-
-La configuración se encuentra en:
-
-```text
-vite.config.js
-src/setupTests.js
-```
-
-El proyecto incluye 19 archivos de pruebas distribuidos dentro de `src/`.
-
-### Áreas cubiertas
-
-- Validaciones de datos.
-- Formato y presentación de información.
-- Almacenamiento local y sesión.
-- Gestión del carrito.
-- Comportamiento de formularios.
-- Componentes visuales reutilizables.
-- Controles y avisos de disponibilidad.
-- Listados y resúmenes.
-- Comportamiento de un container administrativo.
-
-### Ejecutar las pruebas
-
-Modo interactivo:
-
-```bash
-npm test
-```
-
-Ejecución completa de una sola vez:
-
-```bash
-npm run test:run
-```
-
-Informe de cobertura:
-
-```bash
-npm run coverage
-```
-
-### Otras verificaciones
-
-Análisis estático:
-
-```bash
-npm run lint
-```
-
-Compilación:
-
-```bash
-npm run build
-```
-
-Las pruebas automatizadas permiten verificar comportamientos específicos del código, mientras que la revisión manual permite comprobar los flujos completos de navegación, reservas, administración y diseño responsive.
-
-## Compilación y despliegue
-
-Para generar una versión de producción:
-
-```bash
-npm run build
-```
-
-Los archivos resultantes se generan en la carpeta `dist/`.
-
-Para revisar localmente esa versión:
-
-```bash
-npm run preview
-```
-
-Al utilizar React Router con `BrowserRouter`, el servidor de alojamiento debe estar configurado para servir `index.html` cuando se soliciten directamente las rutas de la aplicación.
-
-La configuración actual utiliza la raíz del dominio. Para desplegar en un subdirectorio puede ser necesario ajustar la configuración de Vite, el router y las rutas de recursos.
-
-## Alcance y limitaciones
-
-NutriVida funciona como una aplicación con persistencia local y no dispone de un servidor ni de una base de datos centralizada.
-
-Por esta razón:
-
-- Los cambios no se comparten automáticamente entre dispositivos.
-- Los cupos no se gestionan mediante un servidor central.
-- El formulario de contacto muestra una confirmación, pero no envía correos.
-- Las cuentas y contraseñas se almacenan localmente.
-- El control de acceso se implementa en el cliente.
-
-El almacenamiento local y las restricciones de acceso del navegador no proporcionan un mecanismo de seguridad adecuado para proteger datos reales en producción.
-
-## Documentación técnica
-
-La documentación detallada de la arquitectura, la migración, la navegación, las validaciones y las pruebas está disponible en:
-
-[Guía de arquitectura y migración de NutriVida](doc/guia_migracion.md)
+Son las cuentas iniciales y pueden haber cambiado en una base de datos ya utilizada.

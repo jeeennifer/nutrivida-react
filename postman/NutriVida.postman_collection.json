@@ -1,0 +1,1272 @@
+{
+  "info": {
+    "name": "NutriVida - API",
+    "description": "Pruebas de todas las operaciones de la API: planes, cupos, usuarios, inicio de sesión y reservas.\n\nRequisitos: XAMPP con MySQL y los cuatro servicios encendidos (planes 8091, usuarios 8092, reservas 8093 y api-gateway 8080). Usar el environment NutriVida Local.\n\nEjecutar la colección completa con Run, en orden. Cada carpeta crea sus propios datos de prueba y los elimina al final. La API no permite eliminar reservas, así que cada ejecución deja una reserva de prueba en la base de datos (los cupos del plan de prueba no afectan a los planes reales).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Planes (por el gateway)",
+      "item": [
+        {
+          "name": "1.1 Listar planes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes"
+          },
+          "response": []
+        },
+        {
+          "name": "1.2 Crear plan de prueba",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"planId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const plan = pm.response.json();",
+                  "    pm.test(\"Devuelve un id\", () => pm.expect(plan.id).to.be.a(\"number\"));",
+                  "    pm.environment.set(\"planId\", plan.id);",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etiqueta\": \"Prueba\",\n  \"nombre\": \"Plan de prueba Postman\",\n  \"descripcion\": \"Plan creado para probar la API\",\n  \"descripcionLarga\": \"Plan creado para probar la API\",\n  \"incluye\": [\n    \"Una consulta\",\n    \"Un informe\"\n  ],\n  \"precio\": 10000,\n  \"stock\": 5,\n  \"imagen\": \"/assets/img/plan-consulta.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.3 Consultar el plan creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es el plan creado\", () => pm.expect(pm.response.json().nombre).to.eql(\"Plan de prueba Postman\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{planId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "1.4 Actualizar el plan de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Se actualizó el precio\", () => pm.expect(pm.response.json().precio).to.eql(12000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planes/{{planId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etiqueta\": \"Prueba\",\n  \"nombre\": \"Plan de prueba actualizado\",\n  \"descripcion\": \"Plan actualizado desde Postman\",\n  \"descripcionLarga\": \"Plan actualizado desde Postman\",\n  \"incluye\": [\n    \"Una consulta\"\n  ],\n  \"precio\": 12000,\n  \"stock\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.5 Eliminar el plan de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{planId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "1.6 Consultar un plan inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes/999999"
+          },
+          "response": []
+        },
+        {
+          "name": "1.7 Crear plan con datos inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Incluye el detalle por campo\", () => pm.expect(pm.response.json().campos).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planes",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Cupos (directo a planes-service)",
+      "item": [
+        {
+          "name": "2.1 Crear plan de prueba (5 cupos)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"cuposPlanId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const plan = pm.response.json();",
+                  "    pm.test(\"Devuelve un id\", () => pm.expect(plan.id).to.be.a(\"number\"));",
+                  "    pm.environment.set(\"cuposPlanId\", plan.id);",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etiqueta\": \"Prueba\",\n  \"nombre\": \"Plan de prueba cupos\",\n  \"descripcion\": \"Plan creado para probar la API\",\n  \"descripcionLarga\": \"Plan creado para probar la API\",\n  \"incluye\": [\n    \"Una consulta\",\n    \"Un informe\"\n  ],\n  \"precio\": 10000,\n  \"stock\": 5,\n  \"imagen\": \"/assets/img/plan-consulta.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 Descontar 2 cupos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{planesUrl}}/planes/cupos/descontar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planes\": [ { \"planId\": {{cuposPlanId}}, \"cantidad\": 2 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.3 Comprobar que quedan 3 cupos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El plan tiene 3 cupos\", () => pm.expect(pm.response.json().stock).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{cuposPlanId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "2.4 Devolver 2 cupos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{planesUrl}}/planes/cupos/devolver",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planes\": [ { \"planId\": {{cuposPlanId}}, \"cantidad\": 2 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.5 Comprobar que vuelven a ser 5",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El plan tiene 5 cupos\", () => pm.expect(pm.response.json().stock).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{cuposPlanId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "2.6 Descontar más cupos de los que hay",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{planesUrl}}/planes/cupos/descontar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planes\": [ { \"planId\": {{cuposPlanId}}, \"cantidad\": 999 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.7 Comprobar que los cupos no cambiaron",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El plan tiene 5 cupos\", () => pm.expect(pm.response.json().stock).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{cuposPlanId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "2.8 Descontar de un plan inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{planesUrl}}/planes/cupos/descontar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planes\": [ { \"planId\": 999999, \"cantidad\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.9 Descontar una cantidad inválida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{planesUrl}}/planes/cupos/descontar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planes\": [ { \"planId\": {{cuposPlanId}}, \"cantidad\": 0 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.10 El gateway bloquea las rutas de cupos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planes/cupos/descontar",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planes\": [ { \"planId\": {{cuposPlanId}}, \"cantidad\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.11 Eliminar el plan de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{cuposPlanId}}"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Usuarios y login (por el gateway)",
+      "item": [
+        {
+          "name": "3.1 Limpiar el usuario de prueba de una ejecución anterior",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 o 404\", () => pm.expect([204, 404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/usuarios/123456785"
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 Listar usuarios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve un arreglo\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));",
+                  "pm.test(\"Ningún usuario incluye la contraseña\", () => pm.response.json().forEach(u => pm.expect(u).to.not.have.property(\"password\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/usuarios"
+          },
+          "response": []
+        },
+        {
+          "name": "3.3 Consultar el administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es el administrador\", () => pm.expect(pm.response.json().correo).to.eql(\"admin@gmail.com\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/usuarios/111111111"
+          },
+          "response": []
+        },
+        {
+          "name": "3.4 Consultar un usuario inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/usuarios/999999999"
+          },
+          "response": []
+        },
+        {
+          "name": "3.5 Crear un usuario de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"No devuelve la contraseña\", () => pm.expect(pm.response.json()).to.not.have.property(\"password\"));",
+                  "if (pm.response.code !== 201) {",
+                  "    // Sin el recurso de prueba no se debe seguir con las demás solicitudes",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"run\": \"123456785\",\n  \"nombre\": \"Usuario\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"prueba.postman@gmail.com\",\n  \"password\": \"prueba123\",\n  \"tipo\": \"Paciente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.6 Crear el mismo usuario otra vez",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"run\": \"123456785\",\n  \"nombre\": \"Usuario\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"prueba.postman@gmail.com\",\n  \"password\": \"prueba123\",\n  \"tipo\": \"Paciente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.7 Actualizar el usuario de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Se actualizó el nombre\", () => pm.expect(pm.response.json().nombre).to.eql(\"Usuario editado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios/123456785",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"run\": \"123456785\",\n  \"nombre\": \"Usuario editado\",\n  \"apellidos\": \"Prueba Postman\",\n  \"correo\": \"prueba.postman@gmail.com\",\n  \"tipo\": \"Paciente\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.8 Iniciar sesión con la contraseña correcta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Devuelve el usuario sin contraseña\", () => {",
+                  "    const u = pm.response.json();",
+                  "    pm.expect(u.correo).to.eql(\"prueba.postman@gmail.com\");",
+                  "    pm.expect(u).to.not.have.property(\"password\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"prueba.postman@gmail.com\",\n  \"password\": \"prueba123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.9 Iniciar sesión con una contraseña incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"prueba.postman@gmail.com\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.10 Crear usuario con datos inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Incluye el detalle por campo\", () => pm.expect(pm.response.json().campos).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3.11 Eliminar el usuario de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/usuarios/123456785"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Reservas (por el gateway)",
+      "item": [
+        {
+          "name": "4.1 Crear plan de prueba (5 cupos, $10.000)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"reservasPlanId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const plan = pm.response.json();",
+                  "    pm.test(\"Devuelve un id\", () => pm.expect(plan.id).to.be.a(\"number\"));",
+                  "    pm.environment.set(\"reservasPlanId\", plan.id);",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/planes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"etiqueta\": \"Prueba\",\n  \"nombre\": \"Plan de prueba reservas\",\n  \"descripcion\": \"Plan creado para probar la API\",\n  \"descripcionLarga\": \"Plan creado para probar la API\",\n  \"incluye\": [\n    \"Una consulta\",\n    \"Un informe\"\n  ],\n  \"precio\": 10000,\n  \"stock\": 5,\n  \"imagen\": \"/assets/img/plan-consulta.jpg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.2 Crear una reserva de 2 cupos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Mañana, para que la fecha nunca sea anterior a hoy en Chile",
+                  "const manana = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+                  "pm.environment.set(\"fechaReserva\", manana);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const r = pm.response.json();",
+                  "    pm.test(\"Devuelve un id\", () => pm.expect(r.id).to.be.a(\"number\"));",
+                  "    pm.test(\"El total lo calcula el backend (2 x $10.000)\", () => pm.expect(r.total).to.eql(20000));",
+                  "    pm.test(\"El detalle trae el nombre del plan\", () => pm.expect(r.detalle[0].nombre).to.eql(\"Plan de prueba reservas\"));",
+                  "    pm.environment.set(\"reservaId\", r.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reservas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoPaciente\": \"paciente@duoc.cl\",\n  \"fecha\": \"{{fechaReserva}}\",\n  \"hora\": \"10:00\",\n  \"detalle\": [ { \"planId\": {{reservasPlanId}}, \"cantidad\": 2 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.3 Comprobar que se descontaron 2 cupos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"El plan tiene 3 cupos\", () => pm.expect(pm.response.json().stock).to.eql(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{reservasPlanId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "4.4 Listar reservas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Aparece la reserva creada\", () => pm.expect(pm.response.json().map(r => r.id)).to.include(pm.environment.get(\"reservaId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reservas"
+          },
+          "response": []
+        },
+        {
+          "name": "4.5 Filtrar reservas por correo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Todas son de ese correo\", () => pm.response.json().forEach(r => pm.expect(r.correoPaciente).to.eql(\"paciente@duoc.cl\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reservas?correo=paciente@duoc.cl"
+          },
+          "response": []
+        },
+        {
+          "name": "4.6 Consultar la reserva por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es la reserva creada\", () => pm.expect(pm.response.json().id).to.eql(pm.environment.get(\"reservaId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reservas/{{reservaId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "4.7 Consultar una reserva inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/reservas/999999"
+          },
+          "response": []
+        },
+        {
+          "name": "4.8 Reservar más cupos de los que hay",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Mañana, para que la fecha nunca sea anterior a hoy en Chile",
+                  "const manana = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+                  "pm.environment.set(\"fechaReserva\", manana);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reservas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoPaciente\": \"paciente@duoc.cl\",\n  \"fecha\": \"{{fechaReserva}}\",\n  \"hora\": \"10:00\",\n  \"detalle\": [ { \"planId\": {{reservasPlanId}}, \"cantidad\": 999 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.9 Reservar un plan inexistente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Mañana, para que la fecha nunca sea anterior a hoy en Chile",
+                  "const manana = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);",
+                  "pm.environment.set(\"fechaReserva\", manana);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reservas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoPaciente\": \"paciente@duoc.cl\",\n  \"fecha\": \"{{fechaReserva}}\",\n  \"hora\": \"10:00\",\n  \"detalle\": [ { \"planId\": 999999, \"cantidad\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.10 Reservar con una fecha pasada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reservas",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correoPaciente\": \"paciente@duoc.cl\",\n  \"fecha\": \"2020-01-01\",\n  \"hora\": \"10:00\",\n  \"detalle\": [ { \"planId\": {{reservasPlanId}}, \"cantidad\": 1 } ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.11 Crear reserva con datos inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Incluye el detalle por campo\", () => pm.expect(pm.response.json().campos).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/reservas",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4.12 Eliminar el plan de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/planes/{{reservasPlanId}}"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

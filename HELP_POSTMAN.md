@@ -35,16 +35,16 @@ Son solo para pruebas. Cambiar las contraseñas antes de publicar.
 
 ---
 
-## 1. Planes (puerto 8081)
+## 1. Planes (puerto 8091)
 
 | Prueba | Método y URL | Esperado |
 |---|---|---|
-| Listar y ver cupos | `GET http://localhost:8081/api/v1/planes` | 200 |
-| Consultar uno | `GET http://localhost:8081/api/v1/planes/1` | 200 |
-| Plan inexistente | `GET http://localhost:8081/api/v1/planes/999999` | 404 |
+| Listar y ver cupos | `GET http://localhost:8091/api/v1/planes` | 200 |
+| Consultar uno | `GET http://localhost:8091/api/v1/planes/1` | 200 |
+| Plan inexistente | `GET http://localhost:8091/api/v1/planes/999999` | 404 |
 
 ### Crear un plan de prueba
-`POST http://localhost:8081/api/v1/planes` → **201**
+`POST http://localhost:8091/api/v1/planes` → **201**
 
 ```json
 {
@@ -62,7 +62,7 @@ Son solo para pruebas. Cambiar las contraseñas antes de publicar.
 Anotar el `id` de la respuesta para las dos pruebas siguientes.
 
 ### Actualizar el plan de prueba
-`PUT http://localhost:8081/api/v1/planes/{id}` → **200**
+`PUT http://localhost:8091/api/v1/planes/{id}` → **200**
 
 ```json
 {
@@ -77,25 +77,25 @@ Anotar el `id` de la respuesta para las dos pruebas siguientes.
 ```
 
 ### Eliminar el plan de prueba
-`DELETE http://localhost:8081/api/v1/planes/{id}` → **204**, sin contenido.
+`DELETE http://localhost:8091/api/v1/planes/{id}` → **204**, sin contenido.
 
 ---
 
-## 2. Cupos (puerto 8081)
+## 2. Cupos (puerto 8091)
 
-Consultar primero `GET http://localhost:8081/api/v1/planes` y anotar los cupos de los planes 1 y 2.
+Consultar primero `GET http://localhost:8091/api/v1/planes` y anotar los cupos de los planes 1 y 2.
 
-Dirección base: `http://localhost:8081/api/v1/planes/cupos`
+Dirección base: `http://localhost:8091/api/v1/planes/cupos`
 
 ### A. Descontar
-`POST http://localhost:8081/api/v1/planes/cupos/descontar` → **200**; el plan 1 queda con 2 cupos menos (necesita tener al menos 2).
+`POST http://localhost:8091/api/v1/planes/cupos/descontar` → **200**; el plan 1 queda con 2 cupos menos (necesita tener al menos 2).
 
 ```json
 { "planes": [ { "planId": 1, "cantidad": 2 } ] }
 ```
 
 ### B. Devolver
-`POST http://localhost:8081/api/v1/planes/cupos/devolver` → **204**; el plan 1 recupera los cupos.
+`POST http://localhost:8091/api/v1/planes/cupos/devolver` → **204**; el plan 1 recupera los cupos.
 
 ```json
 { "planes": [ { "planId": 1, "cantidad": 2 } ] }
@@ -126,16 +126,16 @@ Ejecutarlo **una sola vez**, después de la prueba A: cada ejecución suma cupos
 
 ---
 
-## 3. Usuarios (puerto 8082)
+## 3. Usuarios (puerto 8092)
 
 | Prueba | Método y URL | Esperado |
 |---|---|---|
-| Listar | `GET http://localhost:8082/api/v1/usuarios` | 200 |
-| Consultar uno | `GET http://localhost:8082/api/v1/usuarios/111111111` | 200 |
-| Usuario inexistente | `GET http://localhost:8082/api/v1/usuarios/999999999` | 404 |
+| Listar | `GET http://localhost:8092/api/v1/usuarios` | 200 |
+| Consultar uno | `GET http://localhost:8092/api/v1/usuarios/111111111` | 200 |
+| Usuario inexistente | `GET http://localhost:8092/api/v1/usuarios/999999999` | 404 |
 
 ### Crear un usuario de prueba
-`POST http://localhost:8082/api/v1/usuarios` → **201**
+`POST http://localhost:8092/api/v1/usuarios` → **201**
 
 ```json
 {
@@ -151,7 +151,7 @@ Ejecutarlo **una sola vez**, después de la prueba A: cada ejecución suma cupos
 La respuesta no muestra la contraseña. Repetir el mismo `POST` debe responder **409**. Si responde 409 la primera vez, usar un RUN y correo que no existan.
 
 ### Actualizar el usuario de prueba
-`PUT http://localhost:8082/api/v1/usuarios/123456785` → **200**
+`PUT http://localhost:8092/api/v1/usuarios/123456785` → **200**
 
 ```json
 {
@@ -166,7 +166,7 @@ La respuesta no muestra la contraseña. Repetir el mismo `POST` debe responder *
 Si no se envía `password`, se mantiene la anterior.
 
 ### Iniciar sesión
-`POST http://localhost:8082/api/v1/auth/login` → **200**
+`POST http://localhost:8092/api/v1/auth/login` → **200**
 
 ```json
 {
@@ -178,16 +178,16 @@ Si no se envía `password`, se mantiene la anterior.
 Con una contraseña incorrecta debe responder **401**. No se genera un token.
 
 ### Eliminar el usuario de prueba
-`DELETE http://localhost:8082/api/v1/usuarios/123456785` → **204**
+`DELETE http://localhost:8092/api/v1/usuarios/123456785` → **204**
 
 ---
 
-## 4. Reservas (puerto 8083)
+## 4. Reservas (puerto 8093)
 
 Necesita `planes-service` y `reservas-service`. Cada reserva creada **descuenta cupos** y la API no permite cancelarla.
 
 ### A. Crear una reserva
-`POST http://localhost:8083/api/v1/reservas` → **201**; el plan 1 queda con 1 cupo menos.
+`POST http://localhost:8093/api/v1/reservas` → **201**; el plan 1 queda con 1 cupo menos.
 
 Usar una fecha de hoy o posterior.
 
@@ -206,9 +206,9 @@ Horarios válidos: `09:00`, `10:00`, `11:00`, `12:00`, `15:00`, `16:00` y `17:00
 
 | Prueba | Qué hacer | Esperado |
 |---|---|---|
-| B | `GET http://localhost:8083/api/v1/reservas` | 200, aparece la reserva |
-| C | `GET http://localhost:8083/api/v1/reservas?correo=paciente@duoc.cl` | 200, solo las de ese correo |
-| D | `GET http://localhost:8083/api/v1/reservas/999999` | 404 |
+| B | `GET http://localhost:8093/api/v1/reservas` | 200, aparece la reserva |
+| C | `GET http://localhost:8093/api/v1/reservas?correo=paciente@duoc.cl` | 200, solo las de ese correo |
+| D | `GET http://localhost:8093/api/v1/reservas/999999` | 404 |
 | E | Repetir el POST A con `cantidad` 999, si el plan tiene menos cupos | 409 |
 | F | Repetir el POST A con fecha `2020-01-01` | 400 |
 | G | Detener `planes-service` y repetir el POST A | 503, sin crear otra reserva |
@@ -227,6 +227,6 @@ Enviar el siguiente cuerpo vacío con `POST`:
 
 | URL | Esperado |
 |---|---|
-| `http://localhost:8081/api/v1/planes` | 400 con `campos` |
-| `http://localhost:8082/api/v1/usuarios` | 400 con `campos` |
-| `http://localhost:8083/api/v1/reservas` | 400 con `campos` |
+| `http://localhost:8091/api/v1/planes` | 400 con `campos` |
+| `http://localhost:8092/api/v1/usuarios` | 400 con `campos` |
+| `http://localhost:8093/api/v1/reservas` | 400 con `campos` |

@@ -17,9 +17,9 @@ El frontend está desarrollado con React y se comunica mediante REST con tres mi
 
 | Servicio | Puerto | Base de datos | Responsabilidad |
 |---|---|---|---|
-| `planes-service` | 8081 | `nutrivida_planes` | Planes y cupos |
-| `usuarios-service` | 8082 | `nutrivida_usuarios` | Usuarios e inicio de sesión |
-| `reservas-service` | 8083 | `nutrivida_reservas` | Reservas de citas |
+| `planes-service` | 8091 | `nutrivida_planes` | Planes y cupos |
+| `usuarios-service` | 8092 | `nutrivida_usuarios` | Usuarios e inicio de sesión |
+| `reservas-service` | 8093 | `nutrivida_reservas` | Reservas de citas |
 
 Al reservar, `reservas-service` pide a `planes-service` que descuente los cupos, usa los precios que recibe para calcular el total y guarda la reserva. Si el guardado falla, intenta devolver los cupos.
 
@@ -127,16 +127,16 @@ Tienen valores por defecto para desarrollo local.
 ### Frontend (`frontend/.env.local`)
 
 ```dotenv
-VITE_PLANES_API_URL=http://localhost:8081/api/v1
-VITE_USUARIOS_API_URL=http://localhost:8082/api/v1
-VITE_RESERVAS_API_URL=http://localhost:8083/api/v1
+VITE_PLANES_API_URL=http://localhost:8091/api/v1
+VITE_USUARIOS_API_URL=http://localhost:8092/api/v1
+VITE_RESERVAS_API_URL=http://localhost:8093/api/v1
 ```
 
 Después de cambiarlas, reiniciar Vite. No guardar secretos en variables `VITE_`, porque quedan visibles en el navegador.
 
 ## Endpoints
 
-### Planes (puerto 8081)
+### Planes (puerto 8091)
 
 | Método | Ruta | Acción |
 |---|---|---|
@@ -148,7 +148,7 @@ Después de cambiarlas, reiniciar Vite. No guardar secretos en variables `VITE_`
 | POST | `/api/v1/planes/cupos/descontar` | Descontar cupos |
 | POST | `/api/v1/planes/cupos/devolver` | Devolver cupos |
 
-### Usuarios (puerto 8082)
+### Usuarios (puerto 8092)
 
 | Método | Ruta | Acción |
 |---|---|---|
@@ -159,7 +159,7 @@ Después de cambiarlas, reiniciar Vite. No guardar secretos en variables `VITE_`
 | DELETE | `/api/v1/usuarios/{run}` | Eliminar |
 | POST | `/api/v1/auth/login` | Comprobar las credenciales |
 
-### Reservas (puerto 8083)
+### Reservas (puerto 8093)
 
 | Método | Ruta | Acción |
 |---|---|---|

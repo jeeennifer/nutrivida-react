@@ -2,7 +2,7 @@
 
 Aplicación web para una clínica de asesoría nutricional. Permite explorar planes, leer artículos, registrarse, reservar citas y administrar planes y usuarios.
 
-El frontend está desarrollado con React y se comunica mediante REST con tres microservicios Spring Boot.
+El frontend está desarrollado con React y se comunica mediante REST con tres microservicios Spring Boot, a través de un API Gateway.
 
 ## Tecnologías
 
@@ -17,9 +17,20 @@ El frontend está desarrollado con React y se comunica mediante REST con tres mi
 
 | Servicio | Puerto | Base de datos | Responsabilidad |
 |---|---|---|---|
+| `api-gateway` | 8080 | — | Punto de entrada único; deriva cada ruta al microservicio correspondiente |
 | `planes-service` | 8091 | `nutrivida_planes` | Planes y cupos |
 | `usuarios-service` | 8092 | `nutrivida_usuarios` | Usuarios e inicio de sesión |
 | `reservas-service` | 8093 | `nutrivida_reservas` | Reservas de citas |
+
+El frontend y Postman solo hablan con el gateway (`http://localhost:8080/api/v1`):
+
+| Ruta | Servicio de destino |
+|---|---|
+| `/api/v1/planes/**` | `planes-service` (8091) |
+| `/api/v1/usuarios/**` y `/api/v1/auth/**` | `usuarios-service` (8092) |
+| `/api/v1/reservas/**` | `reservas-service` (8093) |
+
+Las rutas `/api/v1/planes/cupos/**` son internas: el gateway las bloquea (404) y solo las usa `reservas-service`, que llama directo a `planes-service`.
 
 Al reservar, `reservas-service` pide a `planes-service` que descuente los cupos, usa los precios que recibe para calcular el total y guarda la reserva. Si el guardado falla, intenta devolver los cupos.
 
@@ -28,6 +39,7 @@ Al reservar, `reservas-service` pide a `planes-service` que descuente los cupos,
 ```text
 nutrivida-react/
 ├── backend/
+│   ├── api-gateway/
 │   ├── planes-service/
 │   ├── usuarios-service/
 │   └── reservas-service/
@@ -64,9 +76,9 @@ En XAMPP, iniciar **MySQL**. Por defecto, los servicios usan el usuario `root` s
 
 Cada servicio crea su base de datos si no existe, y Liquibase aplica las tablas y datos iniciales pendientes al arrancar.
 
-### 3. Iniciar los microservicios
+### 3. Iniciar los microservicios y el gateway
 
-Abrir una terminal para cada servicio, desde la carpeta principal. Comandos para Windows PowerShell:
+Hay que iniciar los cuatro. Abrir una terminal para cada uno, desde la carpeta principal. Comandos para Windows PowerShell:
 
 ```powershell
 cd backend\planes-service
@@ -83,9 +95,14 @@ cd backend\reservas-service
 .\mvnw.cmd spring-boot:run
 ```
 
+```powershell
+cd backend\api-gateway
+.\mvnw.cmd spring-boot:run
+```
+
 ### 4. Iniciar el frontend
 
-En una cuarta terminal:
+En una quinta terminal:
 
 ```powershell
 cd frontend
@@ -119,22 +136,25 @@ Tienen valores por defecto para desarrollo local.
 | `DB_USER` | Usuario de la base de datos |
 | `DB_PASSWORD` | Contraseña de la base de datos |
 | `DDL_AUTO` | Modo de Hibernate; por defecto `validate` |
-| `CORS_ORIGINS` | Orígenes del frontend permitidos |
+| `CORS_ORIGINS` | Orígenes del frontend permitidos (en el gateway; los servicios también lo usan si se les llama directo) |
 | `PLANES_URL` | Solo en reservas: dirección de la API de planes |
+| `PLANES_SERVICE_URL`, `USUARIOS_SERVICE_URL`, `RESERVAS_SERVICE_URL` | Solo en el gateway: dirección de cada microservicio |
 
 `PORT` y `DB_URL` son diferentes para cada servicio.
 
 ### Frontend (`frontend/.env.local`)
 
 ```dotenv
-VITE_PLANES_API_URL=http://localhost:8091/api/v1
-VITE_USUARIOS_API_URL=http://localhost:8092/api/v1
-VITE_RESERVAS_API_URL=http://localhost:8093/api/v1
+VITE_PLANES_API_URL=http://localhost:8080/api/v1
+VITE_USUARIOS_API_URL=http://localhost:8080/api/v1
+VITE_RESERVAS_API_URL=http://localhost:8080/api/v1
 ```
 
 Después de cambiarlas, reiniciar Vite. No guardar secretos en variables `VITE_`, porque quedan visibles en el navegador.
 
 ## Endpoints
+
+Las rutas se consultan por el gateway (`http://localhost:8080`). Los puertos indicados son los de cada servicio.
 
 ### Planes (puerto 8091)
 
